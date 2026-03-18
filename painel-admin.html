@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Admin — CEP SENAC</title>
+  <link rel="stylesheet" href="style/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .consulta-row-obs {
+      font-size: 12px;
+      color: var(--cinza);
+      font-style: italic;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .action-btns { display:flex; gap:5px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <img src="assets/img/senac-logo.webp" alt="SENAC" onerror="this.style.display='none'">
+    <span>CEP SENAC<br>Administração</span>
+  </a>
+  <div class="navbar-user">
+    <div class="avatar" style="background:var(--verde);">🧑‍⚕️</div>
+    <span id="navbar-nome">Admin</span>
+    <button class="btn-logout" onclick="sair()">Sair</button>
+  </div>
+</nav>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <span class="sidebar-label">Menu</span>
+      <button class="sidebar-link active" id="link-dashboard" onclick="irPara('dashboard')">
+        <span class="icon">📊</span> Dashboard
+      </button>
+      <button class="sidebar-link" id="link-cadastros" onclick="irPara('cadastros')">
+        <span class="icon">👥</span> Aprovação de Cadastros
+        <span id="badge-pendentes" style="margin-left:auto;background:var(--laranja);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;"></span>
+      </button>
+      <button class="sidebar-link" id="link-consultas" onclick="irPara('consultas')">
+        <span class="icon">📅</span> Gerenciar Consultas
+      </button>
+      <button class="sidebar-link" id="link-alunos" onclick="irPara('alunos')">
+        <span class="icon">🎓</span> Alunos Cadastrados
+      </button>
+    </div>
+  </aside>
+
+  <!-- CONTEÚDO -->
+  <main class="main-content">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1>📊 Dashboard</h1>
+        <p id="data-hora-admin" style="color:var(--cinza);font-size:14px;"></p>
+      </div>
+
+      <div class="cards-grid" id="cards-admin"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;" class="chart-grid">
+        <div class="chart-container">
+          <h3>Consultas por Status</h3>
+          <canvas id="grafico-status" height="220"></canvas>
+        </div>
+        <div class="chart-container">
+          <h3>Alunos Cadastrados</h3>
+          <canvas id="grafico-alunos" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="table-header">
+          <h3>📋 Consultas Recentes</h3>
+        </div>
+        <div id="tabela-recentes-admin"></div>
+      </div>
+    </div>
+
+    <!-- CADASTROS -->
+    <div id="page-cadastros" class="page">
+      <div class="page-header">
+        <h1>👥 Aprovação de Cadastros</h1>
+        <p>Gerencie as solicitações de acesso dos alunos.</p>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" id="fb-todos" onclick="filtrarCadastros('todos',this)">Todos</button>
+        <button class="filter-btn" id="fb-pendente" onclick="filtrarCadastros('pendente',this)">⏳ Pendentes</button>
+        <button class="filter-btn" id="fb-aprovado" onclick="filtrarCadastros('aprovado',this)">✅ Aprovados</button>
+        <button class="filter-btn" id="fb-rejeitado" onclick="filtrarCadastros('rejeitado',this)">✖ Rejeitados</button>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="table-header">
+          <h3 id="titulo-cadastros">Todos os Alunos</h3>
+          <div class="table-search">
+            <input type="text" id="busca-cadastros" placeholder="🔍 Buscar por nome ou matrícula..." oninput="filtrarBuscaCadastros()">
+          </div>
+        </div>
+        <div id="tabela-cadastros"></div>
+      </div>
+    </div>
+
+    <!-- CONSULTAS -->
+    <div id="page-consultas" class="page">
+      <div class="page-header">
+        <h1>📅 Gerenciar Consultas</h1>
+        <p>Confirme, cancele, registre faltas e adicione observações.</p>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filtrarConsultas('todos',this)">Todas</button>
+        <button class="filter-btn" onclick="filtrarConsultas('aguardando',this)">⏳ Aguardando</button>
+        <button class="filter-btn" onclick="filtrarConsultas('confirmada',this)">✅ Confirmadas</button>
+        <button class="filter-btn" onclick="filtrarConsultas('realizada',this)">✔ Realizadas</button>
+        <button class="filter-btn" onclick="filtrarConsultas('cancelada',this)">✖ Canceladas</button>
+        <button class="filter-btn" onclick="filtrarConsultas('nao_compareceu',this)">⚠️ Faltas</button>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="table-header">
+          <h3>Lista de Consultas</h3>
+          <div class="table-search">
+            <input type="text" id="busca-consultas" placeholder="🔍 Buscar por aluno ou motivo..." oninput="filtrarBuscaConsultas()">
+          </div>
+        </div>
+        <div id="tabela-consultas"></div>
+      </div>
+    </div>
+
+    <!-- ALUNOS -->
+    <div id="page-alunos" class="page">
+      <div class="page-header">
+        <h1>🎓 Alunos Cadastrados</h1>
+        <p>Visualize todos os alunos com acesso aprovado ao sistema.</p>
+      </div>
+      <div class="table-wrapper">
+        <div class="table-header">
+          <h3>Lista de Alunos</h3>
+          <div class="table-search">
+            <input type="text" id="busca-alunos" placeholder="🔍 Buscar..." oninput="buscarAlunos()">
+          </div>
+        </div>
+        <div id="tabela-alunos"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="js/dados.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  inicializarDados();
+
+  const sessao = getSessao();
+  if (!sessao || sessao.tipo !== 'admin') window.location.href = 'login-admin.html';
+
+  document.getElementById('navbar-nome').textContent = sessao.nome || 'Admin';
+
+  // Data/hora
+  function atualizarHora() {
+    const el = document.getElementById('data-hora-admin');
+    if (el) el.textContent = new Date().toLocaleString('pt-BR', { weekday:'long', day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+  atualizarHora(); setInterval(atualizarHora, 60000);
+
+  // Badge pendentes
+  function atualizarBadgePendentes() {
+    const n = getAlunos().filter(a => a.statusCadastro === 'pendente').length;
+    const el = document.getElementById('badge-pendentes');
+    el.textContent = n > 0 ? n : '';
+  }
+
+  function sair() { limparSessao(); window.location.href = 'index.html'; }
+
+  function irPara(pagina) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    document.getElementById('page-' + pagina).classList.add('active');
+    document.getElementById('link-' + pagina).classList.add('active');
+    atualizarBadgePendentes();
+    renderPagina(pagina);
+  }
+
+  function renderPagina(p) {
+    if (p === 'dashboard') renderDashboard();
+    else if (p === 'cadastros') renderCadastros('todos');
+    else if (p === 'consultas') renderConsultas('todos');
+    else if (p === 'alunos') renderAlunos();
+  }
+
+  // ── DASHBOARD ──
+  let chartStatus = null, chartAlunos = null;
+  function renderDashboard() {
+    const s = getStats();
+    const cards = [
+      { label:'Alunos Cadastrados', valor: s.totalAlunos, icon:'🎓', cls:'card-azul' },
+      { label:'Aguard. Aprovação', valor: s.pendentesAprovacao, icon:'⏳', cls:'card-laranja' },
+      { label:'Consultas Aguardando', valor: s.aguardando, icon:'📋', cls:'card-cinza' },
+      { label:'Confirmadas', valor: s.confirmadas, icon:'✅', cls:'card-azul' },
+      { label:'Realizadas', valor: s.realizadas, icon:'✔', cls:'card-verde' },
+      { label:'Canceladas', valor: s.canceladas, icon:'✖', cls:'card-vermelho' },
+      { label:'Faltas', valor: s.faltas, icon:'⚠️', cls:'card-vermelho' },
+    ];
+    document.getElementById('cards-admin').innerHTML = cards.map(c => `
+      <div class="card-stat ${c.cls}">
+        <div class="card-stat-icon">${c.icon}</div>
+        <div class="card-stat-value">${c.valor}</div>
+        <div class="card-stat-label">${c.label}</div>
+      </div>`).join('');
+
+    // Gráficos
+    renderGraficos(s);
+
+    // Tabela recentes
+    const consultas = getConsultas().slice().reverse().slice(0,8);
+    const alunos = getAlunos();
+    if (consultas.length === 0) {
+      document.getElementById('tabela-recentes-admin').innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Sem consultas.</p></div>';
+      return;
+    }
+    document.getElementById('tabela-recentes-admin').innerHTML = `
+      <table><thead><tr>
+        <th>Aluno</th><th>Motivo</th><th>Data Pref.</th><th>Turno</th><th>Status</th>
+      </tr></thead><tbody>
+        ${consultas.map(c => {
+          const al = alunos.find(a => a.id === c.idAluno);
+          return `<tr>
+            <td><strong>${al ? al.nome : '—'}</strong><br><small style="color:var(--cinza)">${al ? al.matricula : ''}</small></td>
+            <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${c.motivo}">${c.motivo}</td>
+            <td>${formatarData(c.dataPreferencial)}</td>
+            <td>${turnoLabel(c.turno)}</td>
+            <td>${badgeConsulta(c.statusConsulta)}</td>
+          </tr>`;}).join('')}
+      </tbody></table>`;
+  }
+
+  function renderGraficos(s) {
+    const ctx1 = document.getElementById('grafico-status');
+    const ctx2 = document.getElementById('grafico-alunos');
+    if (chartStatus) chartStatus.destroy();
+    if (chartAlunos) chartAlunos.destroy();
+
+    chartStatus = new Chart(ctx1, {
+      type: 'doughnut',
+      data: {
+        labels: ['Aguardando','Confirmadas','Realizadas','Canceladas','Faltas'],
+        datasets: [{
+          data: [s.aguardando, s.confirmadas, s.realizadas, s.canceladas, s.faltas],
+          backgroundColor: ['#F5A623','#005BB5','#22A06B','#D94035','#9B59B6'],
+          borderWidth: 2, borderColor: '#fff'
+        }]
+      },
+      options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{ font:{ size:12 } } } } }
+    });
+
+    const total = s.totalAlunos + s.pendentesAprovacao;
+    chartAlunos = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ['Aprovados','Pendentes'],
+        datasets: [{
+          label: 'Alunos',
+          data: [s.totalAlunos, s.pendentesAprovacao],
+          backgroundColor: ['#003F8A','#F5A623'],
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive:true,
+        plugins:{ legend:{ display:false } },
+        scales:{ y:{ beginAtZero:true, ticks:{ stepSize:1 } } }
+      }
+    });
+  }
+
+  // ── CADASTROS ──
+  let filtroCad = 'todos';
+  function renderCadastros(filtro) {
+    filtroCad = filtro;
+    let alunos = getAlunos();
+    if (filtro !== 'todos') alunos = alunos.filter(a => a.statusCadastro === filtro);
+
+    // Aplicar busca
+    const busca = document.getElementById('busca-cadastros')?.value.toLowerCase() || '';
+    if (busca) alunos = alunos.filter(a =>
+      a.nome.toLowerCase().includes(busca) || a.matricula.includes(busca));
+
+    if (alunos.length === 0) {
+      document.getElementById('tabela-cadastros').innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>Nenhum cadastro encontrado.</p></div>';
+      return;
+    }
+    document.getElementById('tabela-cadastros').innerHTML = `
+      <table><thead><tr>
+        <th>Nome</th><th>Matrícula</th><th>Curso</th><th>Turma</th><th>Data Cad.</th><th>Status</th><th>Ações</th>
+      </tr></thead><tbody>
+        ${alunos.map(a => `<tr>
+          <td><strong>${a.nome}</strong><br><small style="color:var(--cinza)">${a.email}</small></td>
+          <td>${a.matricula}</td>
+          <td>${a.curso}</td>
+          <td>${a.turma}</td>
+          <td>${formatarData(a.dataCadastro)}</td>
+          <td>${badgeCadastro(a.statusCadastro)}</td>
+          <td>
+            <div class="action-btns">
+              ${a.statusCadastro === 'pendente' ? `
+                <button class="btn btn-success btn-sm" onclick="aprovarCadastro('${a.id}')">✅ Aprovar</button>
+                <button class="btn btn-danger btn-sm" onclick="rejeitarCadastro('${a.id}')">✖ Rejeitar</button>
+              ` : ''}
+              <button class="btn btn-outline btn-sm" onclick="verDetalhesAluno('${a.id}')">👁 Ver</button>
+            </div>
+          </td>
+        </tr>`).join('')}
+      </tbody></table>`;
+  }
+
+  function filtrarCadastros(filtro, btn) {
+    document.querySelectorAll('.filter-bar .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderCadastros(filtro);
+  }
+
+  function filtrarBuscaCadastros() { renderCadastros(filtroCad); }
+
+  function aprovarCadastro(id) {
+    confirmar('Aprovar o cadastro deste aluno?', () => {
+      const alunos = getAlunos();
+      const a = alunos.find(x => x.id === id);
+      if (a) {
+        a.statusCadastro = 'aprovado';
+        a.primeirAcesso = true;
+        saveAlunos(alunos);
+      }
+      showToast(`✅ Cadastro de ${a.nome} aprovado! Senha inicial: CPF sem formatação.`, 'success');
+      atualizarBadgePendentes();
+      renderCadastros(filtroCad);
+    });
+  }
+
+  function rejeitarCadastro(id) {
+    confirmar('Rejeitar o cadastro deste aluno?', () => {
+      const alunos = getAlunos();
+      const a = alunos.find(x => x.id === id);
+      if (a) { a.statusCadastro = 'rejeitado'; saveAlunos(alunos); }
+      showToast('Cadastro rejeitado.', 'danger');
+      atualizarBadgePendentes();
+      renderCadastros(filtroCad);
+    });
+  }
+
+  function verDetalhesAluno(id) {
+    const a = getAlunoPorId(id);
+    const cons = getConsultasPorAluno(id);
+    abrirModal(`
+      <div class="modal-header">
+        <h3>👤 ${a.nome}</h3>
+        <button class="modal-close" onclick="fecharModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+          <div><b style="font-size:11px;color:var(--cinza);text-transform:uppercase;">Matrícula</b><br>${a.matricula}</div>
+          <div><b style="font-size:11px;color:var(--cinza);text-transform:uppercase;">CPF</b><br>${a.cpf}</div>
+          <div><b style="font-size:11px;color:var(--cinza);text-transform:uppercase;">Curso</b><br>${a.curso}</div>
+          <div><b style="font-size:11px;color:var(--cinza);text-transform:uppercase;">Turma</b><br>${a.turma}</div>
+          <div><b style="font-size:11px;color:var(--cinza);text-transform:uppercase;">Telefone</b><br>${a.telefone}</div>
+          <div><b style="font-size:11px;color:var(--cinza);text-transform:uppercase;">E-mail</b><br>${a.email}</div>
+        </div>
+        <div style="margin-top:8px;">
+          <b>Status:</b> ${badgeCadastro(a.statusCadastro)} &nbsp;
+          <b>Consultas:</b> ${cons.length}
+          ${cons.filter(c=>c.statusConsulta==='nao_compareceu').length > 0
+            ? `<span class="badge badge-falta" style="margin-left:6px;">⚠️ ${cons.filter(c=>c.statusConsulta==='nao_compareceu').length} falta(s)</span>` : ''}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="fecharModal()">Fechar</button>
+      </div>`);
+  }
+
+  // ── CONSULTAS ──
+  let filtroConsulta = 'todos';
+  function renderConsultas(filtro) {
+    filtroConsulta = filtro;
+    let consultas = getConsultas().slice().reverse();
+    if (filtro !== 'todos') consultas = consultas.filter(c => c.statusConsulta === filtro);
+
+    const busca = document.getElementById('busca-consultas')?.value.toLowerCase() || '';
+    const alunos = getAlunos();
+    if (busca) {
+      consultas = consultas.filter(c => {
+        const a = alunos.find(x => x.id === c.idAluno);
+        return (a && (a.nome.toLowerCase().includes(busca) || a.matricula.includes(busca)))
+          || c.motivo.toLowerCase().includes(busca);
+      });
+    }
+
+    if (consultas.length === 0) {
+      document.getElementById('tabela-consultas').innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Nenhuma consulta encontrada.</p></div>';
+      return;
+    }
+
+    document.getElementById('tabela-consultas').innerHTML = `
+      <table><thead><tr>
+        <th>Aluno</th><th>Motivo</th><th>Data/Horário</th><th>Turno</th><th>Status</th><th>Obs.</th><th>Ações</th>
+      </tr></thead><tbody>
+        ${consultas.map(c => {
+          const al = alunos.find(a => a.id === c.idAluno);
+          return `<tr>
+            <td><strong>${al ? al.nome : '—'}</strong><br><small style="color:var(--cinza)">${al ? al.matricula : ''}</small></td>
+            <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${c.motivo}">${c.motivo}</td>
+            <td>${formatarData(c.dataPreferencial)}<br>${c.horarioPreferencial ? '<small>'+c.horarioPreferencial+'</small>' : ''}</td>
+            <td>${turnoLabel(c.turno)}</td>
+            <td>${badgeConsulta(c.statusConsulta)}</td>
+            <td class="consulta-row-obs" title="${c.observacaoPsicologa||''}">${c.observacaoPsicologa || '—'}</td>
+            <td>
+              <div class="action-btns">
+                ${c.statusConsulta === 'aguardando' ? `
+                  <button class="btn btn-primary btn-sm" onclick="mudarStatus('${c.id}','confirmada')">✅ Confirmar</button>
+                  <button class="btn btn-danger btn-sm" onclick="mudarStatus('${c.id}','cancelada')">✖</button>
+                ` : ''}
+                ${c.statusConsulta === 'confirmada' ? `
+                  <button class="btn btn-success btn-sm" onclick="mudarStatus('${c.id}','realizada')">✔ Realizada</button>
+                  <button class="btn btn-warning btn-sm" onclick="mudarStatus('${c.id}','nao_compareceu')">⚠️ Falta</button>
+                  <button class="btn btn-danger btn-sm" onclick="mudarStatus('${c.id}','cancelada')">✖</button>
+                ` : ''}
+                <button class="btn btn-outline btn-sm" onclick="abrirObs('${c.id}')">📝</button>
+              </div>
+            </td>
+          </tr>`;}).join('')}
+      </tbody></table>`;
+  }
+
+  function filtrarConsultas(filtro, btn) {
+    document.querySelectorAll('#page-consultas .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderConsultas(filtro);
+  }
+
+  function filtrarBuscaConsultas() { renderConsultas(filtroConsulta); }
+
+  function mudarStatus(id, novoStatus) {
+    const labels = { confirmada:'Confirmar', realizada:'Marcar como realizada', cancelada:'Cancelar', nao_compareceu:'Registrar falta' };
+    confirmar(`${labels[novoStatus] || novoStatus} esta consulta?`, () => {
+      const consultas = getConsultas();
+      const c = consultas.find(x => x.id === id);
+      if (c) { c.statusConsulta = novoStatus; saveConsultas(consultas); }
+      showToast('Status atualizado!', 'success');
+      renderConsultas(filtroConsulta);
+    });
+  }
+
+  function abrirObs(id) {
+    const c = getConsultas().find(x => x.id === id);
+    abrirModal(`
+      <div class="modal-header">
+        <h3>📝 Observação da Psicóloga</h3>
+        <button class="modal-close" onclick="fecharModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info" style="font-size:13px;">Esta observação é visível apenas para o admin.</div>
+        ${c.observacaoAluno ? `<div class="form-group"><label class="form-label">Observação do Aluno</label><div style="padding:10px;background:var(--cinza-claro);border-radius:var(--radius-sm);font-size:14px;">${c.observacaoAluno}</div></div>` : ''}
+        <div class="form-group">
+          <label class="form-label">Observação Interna</label>
+          <textarea id="obs-input" class="form-control" rows="4" placeholder="Ex: aluno chegou atrasado, necessidade de retorno, caso prioritário...">${c.observacaoPsicologa || ''}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarObs('${id}')">Salvar Observação</button>
+      </div>`);
+  }
+
+  function salvarObs(id) {
+    const obs = document.getElementById('obs-input').value.trim();
+    const consultas = getConsultas();
+    const c = consultas.find(x => x.id === id);
+    if (c) { c.observacaoPsicologa = obs; saveConsultas(consultas); }
+    fecharModal();
+    showToast('Observação salva!', 'success');
+    renderConsultas(filtroConsulta);
+  }
+
+  // ── ALUNOS ──
+  function renderAlunos() {
+    let alunos = getAlunos();
+    const busca = document.getElementById('busca-alunos')?.value.toLowerCase() || '';
+    if (busca) alunos = alunos.filter(a =>
+      a.nome.toLowerCase().includes(busca) || a.matricula.includes(busca) || a.curso.toLowerCase().includes(busca));
+
+    if (alunos.length === 0) {
+      document.getElementById('tabela-alunos').innerHTML = '<div class="empty-state"><div class="icon">🎓</div><p>Nenhum aluno encontrado.</p></div>';
+      return;
+    }
+    document.getElementById('tabela-alunos').innerHTML = `
+      <table><thead><tr>
+        <th>Nome</th><th>Matrícula</th><th>Curso</th><th>Turma</th><th>Telefone</th><th>Status</th><th>Consultas</th>
+      </tr></thead><tbody>
+        ${alunos.map(a => {
+          const cons = getConsultasPorAluno(a.id);
+          const faltas = cons.filter(c=>c.statusConsulta==='nao_compareceu').length;
+          return `<tr>
+            <td><strong>${a.nome}</strong></td>
+            <td>${a.matricula}</td>
+            <td>${a.curso}</td>
+            <td>${a.turma}</td>
+            <td>${a.telefone}</td>
+            <td>${badgeCadastro(a.statusCadastro)}</td>
+            <td>
+              ${cons.length} total
+              ${faltas > 0 ? `<span class="badge badge-falta" style="margin-left:4px;">⚠️ ${faltas} falta(s)</span>` : ''}
+            </td>
+          </tr>`;}).join('')}
+      </tbody></table>`;
+  }
+
+  function buscarAlunos() { renderAlunos(); }
+
+  // Init
+  atualizarBadgePendentes();
+  renderDashboard();
+
+  // Responsive chart grid
+  if (window.innerWidth < 700) {
+    document.querySelector('.chart-grid').style.gridTemplateColumns = '1fr';
+  }
+</script>
+</body>
+</html>

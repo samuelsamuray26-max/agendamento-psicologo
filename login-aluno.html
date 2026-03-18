@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Aluno — CEP SENAC</title>
+  <link rel="stylesheet" href="style/style.css">
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-logo">
+      <img src="assets/img/senac-logo.webp" alt="SENAC" onerror="this.style.display='none'">
+      <span class="sistema-nome">CEP — Agendamento Psicológico</span>
+    </div>
+
+    <h2 class="auth-title">Acesso do Aluno</h2>
+    <p class="auth-subtitle">Entre com sua matrícula e senha</p>
+
+    <div id="alerta" class="alert hidden"></div>
+
+    <div id="form-login">
+      <div class="form-group">
+        <label class="form-label">Matrícula</label>
+        <input type="text" id="matricula" class="form-control" placeholder="Digite sua matrícula"
+          onkeydown="if(event.key==='Enter') logar()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <input type="password" id="senha" class="form-control" placeholder="Digite sua senha"
+          onkeydown="if(event.key==='Enter') logar()">
+      </div>
+
+      <button class="btn btn-primary w-full mt-2" onclick="logar()" style="padding:13px;font-size:15px;">
+        🎓 Entrar
+      </button>
+
+      <div class="auth-footer mt-2">
+        Não tem cadastro? <a onclick="window.location.href='cadastro.html'">Criar cadastro</a>
+        <br>
+        <a onclick="window.location.href='index.html'" style="margin-top:4px;display:inline-block;">← Voltar ao início</a>
+      </div>
+    </div>
+
+    <!-- Troca de senha no primeiro acesso -->
+    <div id="form-troca-senha" class="hidden">
+      <div class="alert alert-warning">
+        🔐 Por segurança, você precisa <strong>alterar sua senha</strong> no primeiro acesso.
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nova Senha <span style="color:var(--vermelho)">*</span></label>
+        <input type="password" id="nova-senha" class="form-control" placeholder="Mínimo 6 caracteres">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirmar Senha <span style="color:var(--vermelho)">*</span></label>
+        <input type="password" id="conf-senha" class="form-control" placeholder="Repita a senha">
+      </div>
+      <button class="btn btn-primary w-full mt-2" onclick="trocarSenha()" style="padding:13px;">
+        Salvar nova senha e entrar
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/dados.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  inicializarDados();
+  // Já logado?
+  const s = getSessao();
+  if (s && s.tipo === 'aluno') window.location.href = 'painel-aluno.html';
+
+  let alunoLogando = null;
+
+  function logar() {
+    const matricula = document.getElementById('matricula').value.trim();
+    const senha = document.getElementById('senha').value;
+    const alerta = document.getElementById('alerta');
+    alerta.classList.add('hidden');
+
+    if (!matricula || !senha) {
+      alerta.className = 'alert alert-warning';
+      alerta.textContent = '⚠️ Preencha matrícula e senha.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+
+    const aluno = getAlunoPorMatricula(matricula);
+
+    if (!aluno) {
+      alerta.className = 'alert alert-danger';
+      alerta.textContent = '❌ Matrícula não encontrada no sistema.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+
+    if (aluno.statusCadastro === 'pendente') {
+      alerta.className = 'alert alert-warning';
+      alerta.textContent = '⏳ Seu cadastro ainda está aguardando aprovação da psicóloga. Tente novamente dentro de até 24 horas.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+
+    if (aluno.statusCadastro === 'rejeitado') {
+      alerta.className = 'alert alert-danger';
+      alerta.textContent = '❌ Seu cadastro foi rejeitado. Entre em contato com o CEP SENAC.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+
+    if (aluno.senha !== senha) {
+      alerta.className = 'alert alert-danger';
+      alerta.textContent = '❌ Senha incorreta.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+
+    alunoLogando = aluno;
+
+    // Primeiro acesso — trocar senha
+    if (aluno.primeirAcesso) {
+      document.getElementById('form-login').classList.add('hidden');
+      document.getElementById('alerta').classList.add('hidden');
+      document.getElementById('form-troca-senha').classList.remove('hidden');
+      return;
+    }
+
+    entrar(aluno);
+  }
+
+  function trocarSenha() {
+    const nova = document.getElementById('nova-senha').value;
+    const conf = document.getElementById('conf-senha').value;
+    const alerta = document.getElementById('alerta');
+
+    if (nova.length < 6) {
+      alerta.className = 'alert alert-warning';
+      alerta.textContent = '⚠️ A senha deve ter no mínimo 6 caracteres.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+    if (nova !== conf) {
+      alerta.className = 'alert alert-danger';
+      alerta.textContent = '❌ As senhas não coincidem.';
+      alerta.classList.remove('hidden');
+      return;
+    }
+
+    alunoLogando.senha = nova;
+    alunoLogando.primeirAcesso = false;
+    salvarAluno(alunoLogando);
+    showToast('Senha atualizada com sucesso!', 'success');
+    entrar(alunoLogando);
+  }
+
+  function entrar(aluno) {
+    setSessao({ tipo: 'aluno', id: aluno.id, nome: aluno.nome });
+    window.location.href = 'painel-aluno.html';
+  }
+</script>
+</body>
+</html>

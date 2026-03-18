@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CEP SENAC — Agendamento Psicológico</title>
+  <link rel="stylesheet" href="style/style.css">
+  <style>
+    body { background: transparent; }
+    .badge-cep {
+      display: inline-flex; align-items:center; gap: 8px;
+      background: rgba(245,166,35,0.18);
+      border: 1px solid rgba(245,166,35,0.35);
+      color: var(--laranja);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="home-page">
+  <nav class="home-nav">
+    <img src="assets/img/senac-logo.webp" alt="SENAC" onerror="this.style.display='none'">
+    <div style="width:1px;height:28px;background:rgba(255,255,255,0.2);"></div>
+    <span class="home-nav-title">Centro de Educação Profissional</span>
+  </nav>
+
+  <main class="home-hero">
+    <div class="badge-cep">
+      <span>🧠</span> CEP — Centro de Educação Psicológica
+    </div>
+
+    <h1 class="home-title">
+      Agendamento<br>
+      <span>Psicológico</span><br>
+      SENAC
+    </h1>
+
+    <p class="home-desc">
+      Plataforma de gerenciamento de consultas psicológicas do CEP SENAC.
+      Acompanhe seus agendamentos, solicite atendimento e cuide da sua saúde mental.
+    </p>
+
+    <div class="home-actions">
+      <button class="home-btn home-btn-primary" onclick="ir('login-aluno.html')">
+        🎓 Entrar como Aluno
+      </button>
+      <button class="home-btn home-btn-outline" onclick="ir('cadastro.html')">
+        ✏️ Criar Cadastro
+      </button>
+    </div>
+
+    <div style="margin-top: 32px;">
+      <button class="home-btn home-btn-admin" onclick="ir('login-admin.html')">
+        🔐 Acesso Psicóloga / Admin
+      </button>
+    </div>
+  </main>
+
+  <div class="home-features">
+    <div class="home-feature">
+      <div class="home-feature-icon">📅</div>
+      <div class="home-feature-label">Agendamento Online</div>
+    </div>
+    <div class="home-feature">
+      <div class="home-feature-icon">🔒</div>
+      <div class="home-feature-label">Dados Protegidos</div>
+    </div>
+    <div class="home-feature">
+      <div class="home-feature-icon">📊</div>
+      <div class="home-feature-label">Dashboard Completo</div>
+    </div>
+    <div class="home-feature">
+      <div class="home-feature-icon">⚡</div>
+      <div class="home-feature-label">Aprovação Rápida</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="js/dados.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  inicializarDados();
+  // Redirecionar se já logado
+  const sessao = getSessao();
+  if (sessao) {
+    if (sessao.tipo === 'aluno') window.location.href = 'painel-aluno.html';
+    else if (sessao.tipo === 'admin') window.location.href = 'painel-admin.html';
+  }
+  function ir(url) { window.location.href = url; }
+</script>
+</body>
+</html>

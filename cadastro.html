@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Criar Cadastro — CEP SENAC</title>
+  <link rel="stylesheet" href="style/style.css">
+</head>
+<body>
+
+<div class="auth-page" style="background: linear-gradient(135deg, #003F8A 0%, #001F5A 100%);">
+  <div class="auth-card" style="max-width:520px;">
+
+    <div class="auth-logo">
+      <img src="assets/img/senac-logo.webp" alt="SENAC" onerror="this.style.display='none'">
+      <span class="sistema-nome">CEP — Agendamento Psicológico</span>
+    </div>
+
+    <div id="form-section">
+      <h2 class="auth-title">Criar Cadastro</h2>
+      <p class="auth-subtitle">Preencha seus dados para solicitar acesso ao sistema</p>
+
+      <div id="alerta-erro" class="alert alert-danger hidden"></div>
+
+      <div class="form-grid-2">
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Nome Completo <span>*</span></label>
+          <input type="text" id="nome" class="form-control" placeholder="Seu nome completo">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Matrícula <span>*</span></label>
+          <input type="text" id="matricula" class="form-control" placeholder="Ex: 2024001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CPF <span>*</span></label>
+          <input type="text" id="cpf" class="form-control" placeholder="000.000.000-00" maxlength="14">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Curso <span>*</span></label>
+          <select id="curso" class="form-control">
+            <option value="">Selecione o curso</option>
+            <option>Desenvolvimento de Sistemas</option>
+            <option>Design Gráfico</option>
+            <option>Administração</option>
+            <option>Marketing</option>
+            <option>Logística</option>
+            <option>Recursos Humanos</option>
+            <option>Contabilidade</option>
+            <option>Gastronomia</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Turma <span>*</span></label>
+          <input type="text" id="turma" class="form-control" placeholder="Ex: DS-31A">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telefone <span>*</span></label>
+          <input type="text" id="telefone" class="form-control" placeholder="(11) 99999-9999">
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">E-mail <span>*</span></label>
+          <input type="email" id="email" class="form-control" placeholder="seu@email.com">
+        </div>
+      </div>
+
+      <button class="btn btn-primary w-full mt-2" onclick="cadastrar()" style="padding:13px;font-size:15px;">
+        📨 Solicitar Cadastro
+      </button>
+
+      <div class="auth-footer mt-2">
+        Já tem cadastro? <a onclick="window.location.href='login-aluno.html'">Fazer login</a>
+        &nbsp;·&nbsp;
+        <a onclick="window.location.href='index.html'">Voltar</a>
+      </div>
+    </div>
+
+    <div id="sucesso-section" class="hidden text-center">
+      <div style="font-size:64px;margin-bottom:16px;">✅</div>
+      <h2 class="auth-title">Cadastro Enviado!</h2>
+      <p style="color:var(--cinza);font-size:15px;line-height:1.7;margin:16px 0 28px;">
+        Seu cadastro foi enviado com sucesso.<br>
+        <strong>Aguarde a aprovação da psicóloga em até 24 horas.</strong><br>
+        Após a aprovação, você poderá fazer login com sua matrícula.
+      </p>
+      <div class="alert alert-info" style="text-align:left;">
+        🔑 Sua <strong>senha inicial</strong> será seu <strong>CPF sem pontos e traços</strong>.
+      </div>
+      <button class="btn btn-primary w-full mt-2" onclick="window.location.href='login-aluno.html'">
+        Ir para Login
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/dados.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  inicializarDados();
+
+  // Mascara CPF
+  document.getElementById('cpf').addEventListener('input', function() {
+    let v = this.value.replace(/\D/g,'');
+    v = v.replace(/(\d{3})(\d)/,'$1.$2');
+    v = v.replace(/(\d{3})(\d)/,'$1.$2');
+    v = v.replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+    this.value = v;
+  });
+
+  function cadastrar() {
+    const campos = {
+      nome: document.getElementById('nome').value.trim(),
+      matricula: document.getElementById('matricula').value.trim(),
+      cpf: document.getElementById('cpf').value.trim(),
+      curso: document.getElementById('curso').value,
+      turma: document.getElementById('turma').value.trim(),
+      telefone: document.getElementById('telefone').value.trim(),
+      email: document.getElementById('email').value.trim()
+    };
+
+    const erro = document.getElementById('alerta-erro');
+    erro.classList.add('hidden');
+
+    // Validações
+    for (const [k, v] of Object.entries(campos)) {
+      if (!v) {
+        erro.textContent = '⚠️ Preencha todos os campos obrigatórios.';
+        erro.classList.remove('hidden');
+        return;
+      }
+    }
+    if (!validarCPFSimples(campos.cpf)) {
+      erro.textContent = '⚠️ CPF inválido. Digite os 11 dígitos.';
+      erro.classList.remove('hidden');
+      return;
+    }
+
+    // Verificar duplicata
+    const alunos = getAlunos();
+    if (alunos.find(a => a.matricula === campos.matricula)) {
+      erro.textContent = '⚠️ Esta matrícula já está cadastrada.';
+      erro.classList.remove('hidden');
+      return;
+    }
+    if (alunos.find(a => a.cpf === campos.cpf)) {
+      erro.textContent = '⚠️ Este CPF já está cadastrado.';
+      erro.classList.remove('hidden');
+      return;
+    }
+
+    const novoAluno = {
+      id: gerarId('alu'),
+      ...campos,
+      senha: campos.cpf.replace(/\D/g,''),
+      statusCadastro: 'pendente',
+      dataCadastro: new Date().toISOString().split('T')[0],
+      primeirAcesso: true
+    };
+    salvarAluno(novoAluno);
+
+    document.getElementById('form-section').classList.add('hidden');
+    document.getElementById('sucesso-section').classList.remove('hidden');
+  }
+</script>
+</body>
+</html>
